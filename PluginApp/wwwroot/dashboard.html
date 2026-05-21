@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - PluginApp</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 280px;
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: var(--primary-gradient);
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .sidebar-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .nav-link {
+            color: rgba(255,255,255,0.8);
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            transition: all 0.3s;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .nav-link i {
+            margin-right: 10px;
+        }
+
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 30px;
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #eee;
+            border-radius: 15px 15px 0 0 !important;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: var(--primary-gradient);
+            border: none;
+        }
+
+        .user-info {
+            padding: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            margin-top: auto;
+        }
+
+        .plugin-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .plugin-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .status-active {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .code-editor {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            min-height: 300px;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s;
+            }
+            .sidebar.show {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            🔌 PluginApp
+        </div>
+        
+        <nav class="nav flex-column">
+            <a href="#" class="nav-link active" data-page="dashboard">
+                <i class="bi bi-speedometer2"></i> Dashboard
+            </a>
+            <a href="#" class="nav-link" data-page="plugins">
+                <i class="bi bi-puzzle"></i> Plugins
+            </a>
+            <a href="#" class="nav-link" data-page="users" id="navUsers">
+                <i class="bi bi-people"></i> Usuarios
+            </a>
+            <a href="#" class="nav-link" data-page="create-plugin" id="navCreatePlugin">
+                <i class="bi bi-plus-circle"></i> Crear Plugin
+            </a>
+        </nav>
+
+        <div class="user-info">
+            <div id="userInfo">
+                <strong id="userName">Cargando...</strong>
+                <br>
+                <small id="userRole" class="text-white-50"></small>
+            </div>
+            <button class="btn btn-outline-light btn-sm w-100 mt-3" onclick="auth.logout()">
+                <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Mobile Toggle -->
+        <button class="btn btn-primary d-md-none mb-3" onclick="toggleSidebar()">
+            <i class="bi bi-list"></i> Menú
+        </button>
+
+        <!-- Dashboard View -->
+        <div id="view-dashboard" class="view-section">
+            <h2 class="mb-4">Dashboard</h2>
+            
+            <div class="row g-4 mb-4">
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <i class="bi bi-puzzle fs-1 text-primary"></i>
+                            <h3 class="mt-3" id="totalPlugins">0</h3>
+                            <p class="text-muted">Total Plugins</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <i class="bi bi-check-circle fs-1 text-success"></i>
+                            <h3 class="mt-3" id="activePlugins">0</h3>
+                            <p class="text-muted">Activos</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <i class="bi bi-people fs-1 text-info"></i>
+                            <h3 class="mt-3" id="totalUsers">0</h3>
+                            <p class="text-muted">Usuarios</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-lightning"></i> Plugins Recientes
+                </div>
+                <div class="card-body">
+                    <div id="recentPlugins" class="list-group">
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Cargando...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Plugins View -->
+        <div id="view-plugins" class="view-section d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Gestión de Plugins</h2>
+                <button class="btn btn-primary" onclick="app.showCreatePluginModal()" id="btnNewPlugin">
+                    <i class="bi bi-plus-lg"></i> Nuevo Plugin
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <div id="pluginsList" class="row g-4">
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Cargando...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Users View -->
+        <div id="view-users" class="view-section d-none">
+            <h2 class="mb-4">Gestión de Usuarios</h2>
+            <div class="card">
+                <div class="card-body">
+                    <div id="usersList">
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Cargando...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Plugin View -->
+        <div id="view-create-plugin" class="view-section d-none">
+            <h2 class="mb-4">Crear Nuevo Plugin</h2>
+            <div class="card">
+                <div class="card-body">
+                    <form id="createPluginForm">
+                        <div class="mb-3">
+                            <label class="form-label">Nombre del Plugin</label>
+                            <input type="text" class="form-control" id="pluginName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Descripción</label>
+                            <textarea class="form-control" id="pluginDescription" rows="2"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Código C#</label>
+                            <textarea class="form-control code-editor" id="pluginCode" rows="15" required 
+placeholder='using System;
+
+public class Plugin
+{
+    public string Name => "Mi Plugin";
+    public string Description => "Descripción del plugin";
+    
+    public object Execute(params object[] parameters)
+    {
+        // Tu código aquí
+        return "Hola desde el plugin!";
+    }
+}'></textarea>
+                            <small class="text-muted">
+                                El código debe incluir una clase pública llamada <code>Plugin</code> con un método <code>Execute</code>
+                            </small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i> Guardar Plugin
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="app.validatePlugin()">
+                                <i class="bi bi-check-lg"></i> Validar Código
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Execute Plugin Modal -->
+    <div class="modal fade" id="executeModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Ejecutar Plugin</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Parámetros (JSON array)</label>
+                        <textarea class="form-control" id="executeParams" rows="3">[]</textarea>
+                    </div>
+                    <div id="executeResult" class="alert alert-info d-none"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" onclick="app.executePlugin()">
+                        <i class="bi bi-play"></i> Ejecutar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
